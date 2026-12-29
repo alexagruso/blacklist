@@ -1,16 +1,22 @@
-use bevy::{app::PluginGroupBuilder, prelude::*};
+use avian2d::prelude::*;
+use bevy::{
+    app::PluginGroupBuilder,
+    prelude::*,
+};
 
 use crate::{
     character::CharacterControllerPlugin,
     obstacle::{ObstacleAssets, ObstaclePlugin},
-    player::{PlayerAssets, PlayerPlugin},
+    player::{PlayerAssets, PlayerPlugin, TempFollowPlayerViewCone},
     precompute::CursorWorldPositionPlugin,
+    view_cone::{ViewCone, ViewConePlugin},
 };
 
 pub mod character;
 pub mod debug;
 pub mod obstacle;
 pub mod player;
+pub mod view_cone;
 
 pub struct GamePlugins;
 
@@ -21,6 +27,7 @@ impl PluginGroup for GamePlugins {
             .add(PlayerPlugin)
             .add(ObstaclePlugin)
             .add(CharacterControllerPlugin)
+            .add(ViewConePlugin)
     }
 }
 
@@ -46,7 +53,7 @@ fn spawn_camera(mut commands: Commands) {
 }
 
 fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
-    commands.spawn(player_assets.into_bundle());
+    commands.spawn((ViewCone::new(200.0, 45.0), TempFollowPlayerViewCone));
 }
 
 fn spawn_obstacles(obstacle_assets: Res<ObstacleAssets>, mut commands: Commands) {

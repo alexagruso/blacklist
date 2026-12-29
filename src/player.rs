@@ -48,9 +48,11 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
+        // This must run in `PreStartup` so that the player asset resource is available
         app.add_systems(PreStartup, player_setup)
-            .add_systems(PreUpdate, (player_keyboard_input, player_mouse_rotation))
-            .add_systems(Update, player_camera);
+            .add_systems(Update, player_camera)
+            // TODO: get rid of this
+            .add_systems(Update, temp_follow_player);
 
         app.init_resource::<AimingZoomConfig>();
         app.add_plugins(AimingPlugin);
@@ -142,4 +144,20 @@ fn player_camera(
             + delta * (1.0 / zoom_config.out_time_secs) * zoom_config.scale_modifier)
             .min(1.0);
     }
+}
+
+#[derive(Component)]
+pub struct TempFollowPlayerViewCone;
+
+fn temp_follow_player(
+    player: Query<&Transform, With<Player>>,
+    mut view_cone: Query<&mut Transform, (With<TempFollowPlayerViewCone>, Without<Player>)>,
+) -> Result {
+    let mut view_cone_transform = view_cone.single_mut()?;
+    let player_transform = player.single()?;
+
+    *view_cone_transform = *player_transform;
+    view_cone_transform.rotate_z(-90.0_f32.to_radians());
+
+    Ok(())
 }
