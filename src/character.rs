@@ -3,7 +3,11 @@ use bevy::prelude::*;
 
 /// Component which gives a unified interface for controlling an entity's velocity and rotation.
 #[derive(Component, Default)]
-#[require(RigidBody::Kinematic, CustomPositionIntegration)]
+#[require(
+    RigidBody::Kinematic,
+    CustomPositionIntegration,
+    TransformInterpolation
+)]
 pub struct CharacterController {
     pub velocity: Vec2,
     pub rotation: f32,
@@ -57,30 +61,3 @@ fn character_collision_response(
         // TODO: implement in place rotation collision
     }
 }
-
-// fn rotate_shape_cast(
-//     collider: &Collider,
-//     position: Vec2,
-//     rotation: f32,
-//     angular_velocity: f32,
-//     // _rotate_shape_cast_config: RotateShapeCastConfig,
-//     spatial_query: &SpatialQuery,
-//     filter: &SpatialQueryFilter,
-// ) -> f32 {
-//     let mut start = rotation;
-//     let mut offset = angular_velocity;
-//     const MAX_ITERATIONS: u32 = 20;
-
-//     for _ in 0..MAX_ITERATIONS {
-//         if !spatial_query
-//             .shape_intersections(&collider, position, start + offset, filter)
-//             .is_empty()
-//         {
-//             offset = (start + offset) / 2.0;
-//         } else {
-//             start = (start + offset) / 2.0;
-//         }
-//     }
-
-//     offset
-// }

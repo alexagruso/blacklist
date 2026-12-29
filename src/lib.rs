@@ -32,6 +32,7 @@ impl PluginGroup for GamePlugins {
             .add(ViewConePlugin)
             .add(SurveillanceCameraPlugin)
             .add(GameSystemsPlugin)
+            .add(CursorWorldPositionPlugin)
     }
 }
 
@@ -43,7 +44,6 @@ impl Plugin for SpawnPlugin {
         app.add_systems(Startup, (spawn_camera, spawn_player, spawn_obstacles));
 
         // NOTE: debug/testing stuff should be added here
-        app.add_plugins(CursorWorldPositionPlugin);
     }
 }
 
@@ -57,7 +57,7 @@ fn spawn_camera(mut commands: Commands) {
 }
 
 fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
-    commands.spawn((player_assets.into_bundle(), TransformInterpolation));
+    commands.spawn(player_assets.into_bundle());
     commands.spawn((ViewCone::new(200.0, 45.0), TempFollowPlayerViewCone));
 }
 
@@ -121,9 +121,8 @@ pub mod precompute {
         **cursor_world_position = Some(world_position);
     }
 }
-// TODO: created a dedicated object/prefab module and move this there
+// TODO: create a dedicated object/prefab module and move this there
 #[derive(Component)]
-#[require(RigidBody::Kinematic)]
 struct SurveillanceCamera;
 
 struct SurveillanceCameraPlugin;
