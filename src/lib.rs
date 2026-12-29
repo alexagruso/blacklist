@@ -2,6 +2,7 @@ use avian2d::prelude::*;
 use bevy::{
     animation::{AnimatedBy, AnimationTargetId, animated_field},
     app::PluginGroupBuilder,
+    input::InputSystems,
     prelude::*,
 };
 
@@ -30,6 +31,7 @@ impl PluginGroup for GamePlugins {
             .add(CharacterControllerPlugin)
             .add(ViewConePlugin)
             .add(SurveillanceCameraPlugin)
+            .add(GameSystemsPlugin)
     }
 }
 
@@ -55,6 +57,7 @@ fn spawn_camera(mut commands: Commands) {
 }
 
 fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
+    commands.spawn((player_assets.into_bundle(), TransformInterpolation));
     commands.spawn((ViewCone::new(200.0, 45.0), TempFollowPlayerViewCone));
 }
 
@@ -74,11 +77,12 @@ fn spawn_obstacles(obstacle_assets: Res<ObstacleAssets>, mut commands: Commands)
     commands.spawn(obstacle_assets.into_bundle(vec2(50.0, -100.0), vec2(20.0, 100.0), 0.0));
 }
 
+// TODO: figure out a better name/location for this and move it out of here
 /// Various plugins related to computations that are used often but only need to be performed once per frame
 pub mod precompute {
     use bevy::{prelude::*, window::PrimaryWindow};
 
-    use crate::MainCamera;
+    use crate::{GameInputSystems, MainCamera};
 
     /// Contains `Some(Vec2)` if the cursor is contained in the window, and `None` otherwise.
     #[derive(Resource, Default, Deref, DerefMut)]
@@ -89,7 +93,10 @@ pub mod precompute {
     impl Plugin for CursorWorldPositionPlugin {
         fn build(&self, app: &mut App) {
             app.init_resource::<CursorWorldPosition>();
-            app.add_systems(PreUpdate, update_cursor_world_position);
+            app.add_systems(
+                PreUpdate,
+                update_cursor_world_position.in_set(GameInputSystems::Prepare),
+            );
         }
     }
 
@@ -176,4 +183,23 @@ fn surveillance_camera_animation_setup(
     commands
         .entity(entity)
         .insert((target_id, AnimatedBy(entity)));
+}
+
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum GameInputSystems {
+    Prepare,
+    Apply,
+}
+
+pub struct GameSystemsPlugin;
+
+impl Plugin for GameSystemsPlugin {
+    fn build(&self, app: &mut App) {
+        app.configure_sets(
+            PreUpdate,
+            (GameInputSystems::Prepare, GameInputSystems::Apply)
+                .chain()
+                .after(InputSystems),
+        );
+    }
 }

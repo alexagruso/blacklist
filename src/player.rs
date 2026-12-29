@@ -2,7 +2,7 @@ use avian2d::prelude::*;
 use bevy::prelude::*;
 
 use crate::{
-    MainCamera,
+    GameInputSystems, MainCamera,
     character::{Character, CharacterMovement},
     player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
     precompute::CursorWorldPosition,
@@ -50,6 +50,10 @@ impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         // This must run in `PreStartup` so that the player asset resource is available
         app.add_systems(PreStartup, player_setup)
+            .add_systems(
+                PreUpdate,
+                (player_keyboard_input, player_mouse_rotation).in_set(GameInputSystems::Apply),
+            )
             .add_systems(Update, player_camera)
             // TODO: get rid of this
             .add_systems(Update, temp_follow_player);
