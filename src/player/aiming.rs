@@ -1,18 +1,12 @@
-use bevy::{input::common_conditions, prelude::*};
+use bevy::prelude::*;
 
-use crate::player::Player;
+use crate::{GameInputSystems, player::Player};
 
 pub struct AimingPlugin;
 
 impl Plugin for AimingPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            Update,
-            toggle_aiming_zoom.run_if(
-                common_conditions::input_just_pressed(MouseButton::Right)
-                    .or_else(common_conditions::input_just_released(MouseButton::Right)),
-            ),
-        );
+        app.add_systems(PreUpdate, update_aim_status.in_set(GameInputSystems::Apply));
     }
 }
 
@@ -36,11 +30,17 @@ impl Default for AimingZoomConfig {
     }
 }
 
-fn toggle_aiming_zoom(player: Single<(Entity, Has<Aiming>), With<Player>>, mut commands: Commands) {
-    let (player_entity, is_aiming) = player.into_inner();
-    if is_aiming {
-        commands.entity(player_entity).remove::<Aiming>();
-    } else {
+fn update_aim_status(
+    mouse: Res<ButtonInput<MouseButton>>,
+    player: Query<(Entity, Has<Aiming>), With<Player>>,
+    mut commands: Commands,
+) {
+    let (player_entity, player_is_aiming) =
+        player.single().expect("there should only be one player");
+
+    if mouse.pressed(MouseButton::Right) && !player_is_aiming {
         commands.entity(player_entity).insert(Aiming);
+    } else if !mouse.pressed(MouseButton::Right) && player_is_aiming {
+        commands.entity(player_entity).remove::<Aiming>();
     }
 }
