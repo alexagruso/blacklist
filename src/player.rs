@@ -3,7 +3,7 @@ use bevy::prelude::*;
 
 use crate::{
     GameInputSystems, MainCamera,
-    character::{Character, CharacterMovement},
+    character::CharacterController,
     player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
     precompute::CursorWorldPosition,
 };
@@ -35,7 +35,7 @@ impl PlayerAssets {
     pub fn into_bundle(&self) -> impl Bundle {
         (
             Player::default(),
-            Character,
+            CharacterController::default(),
             RigidBody::Kinematic,
             Collider::capsule(25.0, 50.0),
             Mesh2d(self.mesh.clone()),
@@ -76,11 +76,10 @@ fn player_setup(
 
 fn player_keyboard_input(
     keyboard: Res<ButtonInput<KeyCode>>,
-    player: Query<(&Player, Entity)>,
-    mut character_movements: MessageWriter<CharacterMovement>,
+    mut player: Query<(&Player, &mut CharacterController)>,
 ) {
-    let (player, player_entity) = player
-        .single()
+    let (player, mut character_controller) = player
+        .single_mut()
         .expect("there should never be multiple player entities");
     let mut velocity = Vec2::ZERO;
 
@@ -100,23 +99,21 @@ fn player_keyboard_input(
 
     let velocity =
         vec2(velocity.x as f32, velocity.y as f32).normalize_or_zero() * player.movement_speed;
-    character_movements.write(CharacterMovement::linear_velocity(player_entity, velocity));
+    character_controller.velocity = velocity;
 }
 
 fn player_mouse_rotation(
     cursor_world_position: Res<CursorWorldPosition>,
-    player: Single<(&Transform, &mut Rotation), With<Player>>,
-    // TODO: make this write a movement message
-    // mut character_movements: MessageWriter<CharacterMovement>,
+    player: Single<(&Transform, &mut CharacterController), With<Player>>,
 ) {
     let Some(cursor_position) = **cursor_world_position else {
         return;
     };
 
-    let (player_transform, mut player_rotation) = player.into_inner();
+    let (player_transform, mut controller) = player.into_inner();
     let cursor_direction = cursor_position - player_transform.translation.xy();
     let cursor_angle = cursor_direction.y.atan2(cursor_direction.x);
-    *player_rotation = Rotation::radians(cursor_angle);
+    controller.rotation = cursor_angle;
 }
 
 /// Performs the following modifications to the camera:
@@ -128,6 +125,7 @@ fn player_camera(
     time: Res<Time>,
     player: Single<(&Transform, Has<Aiming>), With<Player>>,
     camera: Single<(&mut Transform, &mut Projection), (With<MainCamera>, Without<Player>)>,
+    mut zoom_progress: Local<f32>,
 ) {
     let (player_transform, is_aiming) = player.into_inner();
     let (mut camera_transform, mut projection) = camera.into_inner();
@@ -137,17 +135,17 @@ fn player_camera(
     let Projection::Orthographic(projection) = projection.as_mut() else {
         return;
     };
-    let current_scale = projection.scale;
+
     let delta = time.delta_secs();
-    if is_aiming {
-        projection.scale = (current_scale
-            - delta * (1.0 / zoom_config.in_time_secs) * zoom_config.scale_modifier)
-            .max(1.0 - zoom_config.scale_modifier);
+    let step = if is_aiming {
+        delta / zoom_config.in_time_secs
     } else {
-        projection.scale = (current_scale
-            + delta * (1.0 / zoom_config.out_time_secs) * zoom_config.scale_modifier)
-            .min(1.0);
-    }
+        -delta / zoom_config.out_time_secs
+    };
+    *zoom_progress = (*zoom_progress + step).clamp(0.0, 1.0);
+
+    let zoom = EasingCurve::new(1.0, 1.0 - zoom_config.scale_modifier, EaseFunction::Linear);
+    projection.scale = zoom.sample_clamped(*zoom_progress);
 }
 
 #[derive(Component)]
