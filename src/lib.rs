@@ -1,3 +1,4 @@
+#[allow(unused_imports)]
 use avian2d::prelude::*;
 use bevy::{
     animation::{AnimatedBy, AnimationTargetId, animated_field},
@@ -8,6 +9,7 @@ use bevy::{
 
 use crate::{
     character::CharacterControllerPlugin,
+    door::{DoorAssets, DoorPlugin},
     obstacle::{ObstacleAssets, ObstaclePlugin},
     player::{PlayerAssets, PlayerPlugin, TempFollowPlayerViewCone},
     precompute::CursorWorldPositionPlugin,
@@ -16,6 +18,7 @@ use crate::{
 
 pub mod character;
 pub mod debug;
+pub mod door;
 pub mod obstacle;
 pub mod player;
 pub mod view_cone;
@@ -33,6 +36,7 @@ impl PluginGroup for GamePlugins {
             .add(SurveillanceCameraPlugin)
             .add(GameSystemsPlugin)
             .add(CursorWorldPositionPlugin)
+            .add(DoorPlugin)
     }
 }
 
@@ -41,7 +45,10 @@ struct SpawnPlugin;
 
 impl Plugin for SpawnPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (spawn_camera, spawn_player, spawn_obstacles));
+        app.add_systems(
+            Startup,
+            (spawn_camera, spawn_player, spawn_obstacles, spawn_door),
+        );
 
         // NOTE: debug/testing stuff should be added here
     }
@@ -75,6 +82,10 @@ fn spawn_obstacles(obstacle_assets: Res<ObstacleAssets>, mut commands: Commands)
 
     commands.spawn(obstacle_assets.into_bundle(vec2(-50.0, -100.0), vec2(20.0, 100.0), 0.0));
     commands.spawn(obstacle_assets.into_bundle(vec2(50.0, -100.0), vec2(20.0, 100.0), 0.0));
+}
+
+fn spawn_door(door_assets: Res<DoorAssets>, mut commands: Commands) {
+    commands.spawn(door_assets.into_bundle(vec2(0.0, -250.0), vec2(120.0, 20.0)));
 }
 
 // TODO: figure out a better name/location for this and move it out of here
@@ -202,3 +213,11 @@ impl Plugin for GameSystemsPlugin {
         );
     }
 }
+
+#[derive(Component, Default)]
+#[relationship_target(relationship = PartOfPrefab, linked_spawn)]
+pub struct PrefabParts(Vec<Entity>);
+
+#[derive(Component)]
+#[relationship(relationship_target = PrefabParts)]
+pub struct PartOfPrefab(pub Entity);
