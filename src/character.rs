@@ -17,14 +17,13 @@ pub struct CharacterControllerPlugin;
 
 impl Plugin for CharacterControllerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, character_collision_response);
+        app.add_systems(FixedUpdate, move_character);
     }
 }
 
-fn character_collision_response(
+fn move_character(
     time: Res<Time<Fixed>>,
     move_and_slide: MoveAndSlide,
-    _spatial_query: SpatialQuery,
     mut characters: Query<(
         Entity,
         &Collider,
@@ -32,6 +31,7 @@ fn character_collision_response(
         &CharacterController,
         &mut LinearVelocity,
     )>,
+    mut rigid_bodies: Query<(&RigidBody, Forces), Without<CharacterController>>,
     mut commands: Commands,
 ) {
     for (entity, collider, position, controller, mut linear_velocity) in &mut characters {
@@ -49,7 +49,21 @@ fn character_collision_response(
             time.delta(),
             &MoveAndSlideConfig::default(),
             &SpatialQueryFilter::from_excluded_entities([entity]),
-            |_hit| MoveAndSlideHitResponse::Accept,
+            |hit| {
+                if let Ok((rigid_body, mut forces)) = rigid_bodies.get_mut(hit.entity)
+                    && rigid_body.is_dynamic()
+                {
+                    // Compute the character's velocity relative to the hit object and apply that
+                    let into_hit = -**hit.normal;
+                    let speed = (velocity - forces.velocity_at_point(hit.point)).dot(into_hit);
+                    if speed > 0.0 {
+                        // TODO: parametrize the mass constant here (400.0)
+                        forces.apply_linear_impulse_at_point(into_hit * speed * 400.0, hit.point);
+                    }
+                }
+
+                MoveAndSlideHitResponse::Accept
+            },
         );
 
         **linear_velocity = output.projected_velocity;
