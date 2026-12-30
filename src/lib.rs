@@ -11,7 +11,7 @@ use crate::{
     character::CharacterControllerPlugin,
     door::{DoorAssets, DoorPlugin},
     obstacle::{ObstacleAssets, ObstaclePlugin},
-    player::{PlayerAssets, PlayerPlugin, TempFollowPlayerViewCone},
+    player::{PlayerAssets, PlayerPlugin},
     precompute::CursorWorldPositionPlugin,
     view_cone::{ViewCone, ViewConePlugin},
 };
@@ -64,8 +64,10 @@ fn spawn_camera(mut commands: Commands) {
 }
 
 fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
-    commands.spawn(player_assets.into_bundle());
-    commands.spawn((ViewCone::new(200.0, 45.0), TempFollowPlayerViewCone));
+    commands.spawn((
+        player_assets.into_bundle(),
+        children![ViewCone::new(200.0, 45.0)],
+    ));
 }
 
 fn spawn_obstacles(obstacle_assets: Res<ObstacleAssets>, mut commands: Commands) {

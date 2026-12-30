@@ -54,9 +54,7 @@ impl Plugin for PlayerPlugin {
                 PreUpdate,
                 (player_keyboard_input, player_mouse_rotation).in_set(GameInputSystems::Apply),
             )
-            .add_systems(Update, player_camera)
-            // TODO: get rid of this
-            .add_systems(Update, temp_follow_player);
+            .add_systems(Update, player_camera);
 
         app.init_resource::<AimingZoomConfig>();
         app.add_plugins(AimingPlugin);
@@ -146,20 +144,4 @@ fn player_camera(
 
     let zoom = EasingCurve::new(1.0, 1.0 - zoom_config.scale_modifier, EaseFunction::Linear);
     projection.scale = zoom.sample_clamped(*zoom_progress);
-}
-
-#[derive(Component)]
-pub struct TempFollowPlayerViewCone;
-
-fn temp_follow_player(
-    player: Query<&Transform, With<Player>>,
-    mut view_cone: Query<&mut Transform, (With<TempFollowPlayerViewCone>, Without<Player>)>,
-) -> Result {
-    let mut view_cone_transform = view_cone.single_mut()?;
-    let player_transform = player.single()?;
-
-    *view_cone_transform = *player_transform;
-    view_cone_transform.rotate_z(-90.0_f32.to_radians());
-
-    Ok(())
 }

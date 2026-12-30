@@ -1,3 +1,5 @@
+use std::f32::consts::FRAC_PI_2;
+
 use bevy::{
     prelude::*,
     render::render_resource::AsBindGroup,
@@ -33,14 +35,16 @@ impl Plugin for ViewConePlugin {
 }
 
 fn create_view_cone_assets(
-    view_cones: Query<(Entity, &ViewCone), Added<ViewCone>>,
+    new_view_cones: Query<(Entity, &ViewCone), Added<ViewCone>>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ViewConeMaterial>>,
 ) {
-    for (entity, ViewCone { radius, angle }) in &view_cones {
+    for (entity, ViewCone { radius, angle }) in &new_view_cones {
+        let mesh = Mesh::from(CircularSector::new(*radius, angle / 2.0))
+            .rotated_by(Quat::from_rotation_z(-FRAC_PI_2));
         commands.entity(entity).insert((
-            Mesh2d(meshes.add(CircularSector::new(*radius, angle / 2.0))),
+            Mesh2d(meshes.add(mesh)),
             MeshMaterial2d(materials.add(ViewConeMaterial::default())),
         ));
     }
