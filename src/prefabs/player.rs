@@ -4,8 +4,8 @@ use bevy::prelude::*;
 use crate::{
     GameInputSystems, MainCamera,
     character::CharacterController,
-    player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
     precompute::CursorWorldPosition,
+    prefabs::player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
 };
 
 pub mod aiming;

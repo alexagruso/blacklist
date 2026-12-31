@@ -1,7 +1,7 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
-use crate::{PartOfPrefab, PrefabParts};
+use crate::prefabs::{PartOfPrefab, PrefabParts};
 
 #[derive(Component)]
 pub struct Door {

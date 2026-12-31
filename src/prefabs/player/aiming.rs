@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{GameInputSystems, player::Player};
+use crate::{GameInputSystems, prefabs::player::Player};
 
 pub struct AimingPlugin;
 
