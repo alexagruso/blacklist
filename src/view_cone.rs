@@ -36,7 +36,13 @@ pub struct ViewConePlugin;
 impl Plugin for ViewConePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(Material2dPlugin::<ViewConeMaterial>::default())
-            .add_systems(PostUpdate, create_view_cone_assets)
+            .add_systems(
+                PostUpdate,
+                (
+                    create_view_cone_assets,
+                    cancel_parent_scale.before(TransformSystems::Propagate),
+                ),
+            )
             .add_systems(Update, update_view_cone_color);
     }
 }
@@ -56,14 +62,10 @@ fn create_view_cone_assets(
         },
     ) in &new_view_cones
     {
-        let mesh = Mesh::from(
-            CircularSector::new(*radius, angle / 2.0)
-                .mesh()
-                .resolution(16)
-                .build()
-                .rotated_by(Quat::from_rotation_z(-FRAC_PI_2)),
-        );
-
+        let mesh = CircularSector::new(*radius, angle / 2.0)
+            .mesh()
+            .build()
+            .rotated_by(Quat::from_rotation_z(-FRAC_PI_2));
         commands.entity(entity).insert((
             convex_hull_from_mesh(&mesh).expect("Sector mesh should have nonzero area"),
             Mesh2d(meshes.add(mesh)),
@@ -79,6 +81,20 @@ fn update_view_cone_color(
     for (view_cone, material) in &view_cones {
         if let Some(mut material) = materials.get_mut(&material.0) {
             material.color = view_cone.color;
+        }
+    }
+}
+
+fn cancel_parent_scale(
+    parents: Query<&Transform, Without<ViewCone>>,
+    mut view_cones: Query<(&ChildOf, &mut Transform), With<ViewCone>>,
+) {
+    for (child_of, mut transform) in &mut view_cones {
+        if let Ok(parent) = parents.get(child_of.parent()) {
+            let scale = parent.scale.recip();
+            if transform.scale != scale {
+                transform.scale = scale;
+            }
         }
     }
 }
