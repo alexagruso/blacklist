@@ -45,7 +45,7 @@ impl Prefab for SurveillanceCamera {
             children![ViewCone::new(
                 100.0,
                 45.0,
-                SURVEILLANCE_CAMERA_SEARCHING_COLOR.into()
+                SURVEILLANCE_CAMERA_SEARCHING_COLOR
             )],
         )
     }
@@ -95,15 +95,16 @@ fn create_surveillance_camera_animation(
         let turn_secs = surveillance_camera.turn_secs;
         let pause_secs = surveillance_camera.pause_secs;
 
-        // TODO: make this error handling more robust
-        let angle_curve = AnimatableKeyframeCurve::new([
+        let Ok(angle_curve) = AnimatableKeyframeCurve::new([
             (0.0, start),
             (turn_secs, end),
             (turn_secs + pause_secs, end),
             (2.0 * turn_secs + pause_secs, start),
             (2.0 * turn_secs + 2.0 * pause_secs, start),
-        ])
-        .unwrap();
+        ]) else {
+            warn!("surveillance camera {surveillance_camera_id} has invalid timings");
+            continue;
+        };
 
         let mut clip = AnimationClip::default();
         clip.add_curve_to_target(

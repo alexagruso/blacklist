@@ -36,7 +36,7 @@ impl Prefab for Enemy {
             children![ViewCone {
                 radius: self.range,
                 angle: self.fov,
-                color: SEARCH_COLOR.into(),
+                color: SEARCH_COLOR,
             },],
         )
     }
@@ -138,9 +138,9 @@ fn update_enemy_view_cone(
 
         for child in children {
             if let Ok(mut view_cone) = view_cones.get_mut(*child)
-                && view_cone.color != color.into()
+                && view_cone.color != color
             {
-                view_cone.color = color.into();
+                view_cone.color = color;
             }
         }
     }

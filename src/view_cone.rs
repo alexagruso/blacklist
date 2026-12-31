@@ -17,12 +17,11 @@ const SHADER_PATH: &str = "shaders/view_cone.wesl";
 pub struct ViewCone {
     pub radius: f32,
     pub angle: f32,
-    // TODO: change this to just use `Color`
-    pub color: LinearRgba,
+    pub color: Color,
 }
 
 impl ViewCone {
-    pub fn new(radius: f32, angle: f32, color: LinearRgba) -> Self {
+    pub fn new(radius: f32, angle: f32, color: Color) -> Self {
         Self {
             radius,
             angle: angle.to_radians(),
@@ -53,23 +52,17 @@ fn create_view_cone_assets(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ViewConeMaterial>>,
 ) {
-    for (
-        entity,
-        ViewCone {
-            radius,
-            angle,
-            color,
-        },
-    ) in &new_view_cones
-    {
-        let mesh = CircularSector::new(*radius, angle / 2.0)
+    for (entity, view_cone) in &new_view_cones {
+        let mesh = CircularSector::new(view_cone.radius, view_cone.angle / 2.0)
             .mesh()
             .build()
             .rotated_by(Quat::from_rotation_z(-FRAC_PI_2));
         commands.entity(entity).insert((
             convex_hull_from_mesh(&mesh).expect("Sector mesh should have nonzero area"),
             Mesh2d(meshes.add(mesh)),
-            MeshMaterial2d(materials.add(ViewConeMaterial { color: *color })),
+            MeshMaterial2d(materials.add(ViewConeMaterial {
+                color: view_cone.color.into(),
+            })),
         ));
     }
 }
@@ -80,7 +73,7 @@ fn update_view_cone_color(
 ) {
     for (view_cone, material) in &view_cones {
         if let Some(mut material) = materials.get_mut(&material.0) {
-            material.color = view_cone.color;
+            material.color = view_cone.color.into();
         }
     }
 }
