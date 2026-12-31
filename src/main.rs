@@ -13,7 +13,6 @@ fn main() {
     let default_plugins = DefaultPlugins.build().disable::<LogPlugin>();
 
     App::new()
-        // TODO: at some point I'd like to remove the default plugin group and manually add all necessary plugins.
         .add_plugins(default_plugins)
         .add_plugins((
             // Most character entities (player, enemies, etc) are about 100 units in size, so we use 100 units per meter for physics

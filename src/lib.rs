@@ -49,7 +49,6 @@ impl Plugin for SpawnPlugin {
     }
 }
 
-// TODO: there should be an active camera marker provided by bevy
 #[derive(Component)]
 #[component(storage = "SparseSet")]
 pub struct MainCamera;
