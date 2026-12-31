@@ -2,7 +2,7 @@ use avian2d::prelude::*;
 use bevy::prelude::*;
 
 /// Component which gives a unified interface for controlling an entity's velocity and rotation.
-#[derive(Component, Default)]
+#[derive(Component)]
 #[require(
     RigidBody::Kinematic,
     CustomPositionIntegration,
@@ -11,6 +11,23 @@ use bevy::prelude::*;
 pub struct CharacterController {
     pub velocity: Vec2,
     pub turn: Turn,
+    pub mass: f32,
+}
+
+impl CharacterController {
+    pub fn from_mass(mass: f32) -> Self {
+        Self { mass, ..default() }
+    }
+}
+
+impl Default for CharacterController {
+    fn default() -> Self {
+        Self {
+            velocity: Vec2::ZERO,
+            turn: Turn::default(),
+            mass: 400.0,
+        }
+    }
 }
 
 pub enum Turn {
@@ -38,32 +55,34 @@ fn move_character(
     mut characters: Query<(
         Entity,
         &Collider,
-        &Position,
-        &Rotation,
         &CharacterController,
+        &mut Transform,
         &mut LinearVelocity,
     )>,
     mut rigid_bodies: Query<(&RigidBody, Forces), Without<CharacterController>>,
-    mut commands: Commands,
 ) {
-    for (entity, collider, position, rotation, controller, mut linear_velocity) in &mut characters {
+    for (character_id, collider, controller, mut transform, mut linear_velocity) in &mut characters
+    {
         let velocity = controller.velocity;
         if !velocity.is_finite() {
-            panic!("Entity {entity} has infinite or NaN velocity");
+            panic!("Entity {character_id} has infinite or NaN velocity");
         }
+        let position = transform.translation.xy();
         let rotation = match controller.turn {
-            Turn::Spin(speed) => rotation.add_angle_fast(speed * time.delta_secs()),
+            Turn::Spin(speed) => {
+                Rotation::from(transform.rotation).add_angle_fast(speed * time.delta_secs())
+            }
             Turn::Face(direction) => direction.rotation_from_x().into(),
         };
 
         let output = move_and_slide.move_and_slide(
             collider,
-            position.0,
+            position,
             rotation,
             velocity,
             time.delta(),
             &MoveAndSlideConfig::default(),
-            &SpatialQueryFilter::from_excluded_entities([entity]),
+            &SpatialQueryFilter::from_excluded_entities([character_id]),
             |hit| {
                 if let Ok((rigid_body, mut forces)) = rigid_bodies.get_mut(hit.entity)
                     && rigid_body.is_dynamic()
@@ -72,8 +91,10 @@ fn move_character(
                     let into_hit = -**hit.normal;
                     let speed = (velocity - forces.velocity_at_point(hit.point)).dot(into_hit);
                     if speed > 0.0 {
-                        // TODO: parametrize the mass constant here (400.0)
-                        forces.apply_linear_impulse_at_point(into_hit * speed * 400.0, hit.point);
+                        forces.apply_linear_impulse_at_point(
+                            into_hit * speed * controller.mass,
+                            hit.point,
+                        );
                     }
                 }
 
@@ -82,11 +103,8 @@ fn move_character(
         );
 
         **linear_velocity = output.projected_velocity;
-        // TODO: figure out way to not need this
-        // `MoveAndSlide` borrows these components and so we must manually insert them.
-        commands
-            .entity(entity)
-            .insert((Position(output.position), rotation));
+        transform.translation = output.position.extend(transform.translation.z);
+        transform.rotation = rotation.into();
 
         // TODO: implement in place rotation collision
     }
