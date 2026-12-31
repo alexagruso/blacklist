@@ -1,7 +1,10 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
-use crate::prefabs::{PartOfPrefab, Prefab, PrefabParts, prefab_plugin};
+use crate::{
+    GameLayer,
+    prefabs::{PartOfPrefab, Prefab, PrefabParts, prefab_plugin},
+};
 
 #[derive(Component)]
 pub struct Door;
@@ -14,6 +17,7 @@ impl Prefab for Door {
             RigidBody::Dynamic,
             TransformInterpolation,
             PrefabParts::default(),
+            GameLayer::opaque(),
             AngularDamping(7.0),
             Collider::rectangle(1.0, 1.0),
             Mesh2d(assets.mesh.clone()),

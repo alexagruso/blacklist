@@ -8,12 +8,12 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-use crate::helpers::convex_hull_from_mesh;
+use crate::{GameLayer, helpers::convex_hull_from_mesh};
 
 const SHADER_PATH: &str = "shaders/view_cone.wesl";
 
 #[derive(Component)]
-#[require(Transform, Sensor, CollidingEntities)]
+#[require(Transform, Sensor, CollidingEntities, InView)]
 pub struct ViewCone {
     pub radius: f32,
     pub angle: f32,
@@ -30,6 +30,10 @@ impl ViewCone {
     }
 }
 
+/// Stores the entities that a given view cone can currently see
+#[derive(Component, Default, Deref, DerefMut)]
+pub struct InView(Vec<Entity>);
+
 pub struct ViewConePlugin;
 
 impl Plugin for ViewConePlugin {
@@ -42,7 +46,11 @@ impl Plugin for ViewConePlugin {
                     cancel_parent_scale.before(TransformSystems::Propagate),
                 ),
             )
-            .add_systems(Update, update_view_cone_color);
+            .add_systems(Update, update_view_cone_color)
+            .add_systems(
+                FixedPostUpdate,
+                update_in_view.after(PhysicsSystems::StepSimulation),
+            );
     }
 }
 
@@ -87,6 +95,34 @@ fn cancel_parent_scale(
             let scale = parent.scale.recip();
             if transform.scale != scale {
                 transform.scale = scale;
+            }
+        }
+    }
+}
+
+fn update_in_view(
+    spatial_query: SpatialQuery,
+    positions: Query<&Position>,
+    mut view_cones: Query<(&Position, &CollidingEntities, &mut InView)>,
+) {
+    for (eye, colliding_entities, mut in_view) in &mut view_cones {
+        in_view.clear();
+
+        for &target_id in colliding_entities.iter() {
+            let Ok(position) = positions.get(target_id) else {
+                continue;
+            };
+            let filter = SpatialQueryFilter::from_mask(GameLayer::BlocksSight)
+                .with_excluded_entities([target_id]);
+
+            let is_hidden =
+                Dir2::new_and_length(position.0 - eye.0).is_ok_and(|(direction, distance)| {
+                    spatial_query
+                        .cast_ray(eye.0, direction, distance, true, &filter)
+                        .is_some()
+                });
+            if !is_hidden {
+                in_view.push(target_id);
             }
         }
     }

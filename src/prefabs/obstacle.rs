@@ -1,7 +1,10 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
-use crate::prefabs::{Prefab, prefab_plugin};
+use crate::{
+    GameLayer,
+    prefabs::{Prefab, prefab_plugin},
+};
 
 const OBSTACLE_COLOR: Color = Color::srgb(0.9, 0.9, 0.9);
 
@@ -24,6 +27,7 @@ impl Prefab for Obstacle {
         (
             RigidBody::Static,
             Collider::rectangle(1.0, 1.0),
+            GameLayer::opaque(),
             Mesh2d(assets.mesh.clone()),
             MeshMaterial2d(assets.material.clone()),
         )

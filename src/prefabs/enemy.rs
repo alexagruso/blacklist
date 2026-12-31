@@ -1,12 +1,12 @@
 use std::f32::consts::{FRAC_PI_4, FRAC_PI_8};
 
-use avian2d::collision::collider::{Collider, CollidingEntities};
+use avian2d::collision::collider::Collider;
 use bevy::prelude::*;
 
 use crate::{
     character::{CharacterController, Turn},
     prefabs::{Prefab, player::Player, prefab_plugin},
-    view_cone::ViewCone,
+    view_cone::{InView, ViewCone},
 };
 
 const SEARCH_COLOR: Color = Color::srgb(0.7, 0.8, 0.3);
@@ -87,27 +87,23 @@ impl Plugin for EnemyPlugin {
     }
 }
 
+/// Updates the enemy's state based on whether the player is in sight.
 fn detect_player(
     players: Query<&Transform, With<Player>>,
-    view_cones: Query<&CollidingEntities, With<ViewCone>>,
+    view_cones: Query<&InView>,
     mut enemies: Query<(&Children, &Transform, &mut EnemyState)>,
 ) {
     for (children, enemy_transform, mut state) in &mut enemies {
-        let player_position: Option<Vec2> = view_cones
+        *state = view_cones
             .iter_many(children)
             .matched()
-            .flat_map(|colliding| colliding.iter())
+            .flat_map(|in_view| in_view.iter())
             .find_map(|&entity| players.get(entity).ok())
-            .map(|player_transform| player_transform.translation.xy());
-        *state = if let Some(player_position) = player_position {
-            // TODO: more robust error handling here
-            let direction = Dir2::new(player_position - enemy_transform.translation.xy())
-                .expect("distance from enemy to player shouldn't be zero");
-            // Faces directly towards the player's center
-            EnemyState::Chasing(direction)
-        } else {
-            EnemyState::Searching
-        };
+            .map(|player_transform| {
+                player_transform.translation.xy() - enemy_transform.translation.xy()
+            })
+            .and_then(|to_player| Dir2::new(to_player).ok())
+            .map_or(EnemyState::Searching, EnemyState::Chasing);
     }
 }
 

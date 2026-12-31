@@ -177,3 +177,16 @@ pub mod helpers {
         Collider::convex_hull(&vertices)
     }
 }
+
+#[derive(PhysicsLayer, Default)]
+pub enum GameLayer {
+    #[default]
+    Default,
+    BlocksSight,
+}
+
+impl GameLayer {
+    pub fn opaque() -> CollisionLayers {
+        CollisionLayers::new([Self::Default, Self::BlocksSight], LayerMask::ALL)
+    }
+}
