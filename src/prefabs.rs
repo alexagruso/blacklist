@@ -1,11 +1,12 @@
 use bevy::{app::PluginGroupBuilder, prelude::*};
 
 use crate::prefabs::{
-    door::DoorPlugin, obstacle::ObstaclePlugin, player::PlayerPlugin,
+    door::DoorPlugin, enemy::EnemyPlugin, obstacle::ObstaclePlugin, player::PlayerPlugin,
     surveillance_camera::SurveillanceCameraPlugin,
 };
 
 pub mod door;
+pub mod enemy;
 pub mod obstacle;
 pub mod player;
 pub mod surveillance_camera;
@@ -19,6 +20,7 @@ impl PluginGroup for PrefabPlugins {
             .add(PlayerPlugin)
             .add(ObstaclePlugin)
             .add(SurveillanceCameraPlugin)
+            .add(EnemyPlugin)
     }
 }
 
