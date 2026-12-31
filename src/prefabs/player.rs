@@ -3,7 +3,7 @@ use bevy::prelude::*;
 
 use crate::{
     GameInputSystems, MainCamera,
-    character::CharacterController,
+    character::{CharacterController, Turn},
     precompute::CursorWorldPosition,
     prefabs::player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
 };
@@ -11,16 +11,15 @@ use crate::{
 pub mod aiming;
 
 #[derive(Component)]
+#[require(CharacterController)]
 pub struct Player {
     pub movement_speed: f32,
-    pub rotation_speed: f32,
 }
 
 impl Default for Player {
     fn default() -> Self {
         Self {
             movement_speed: 300.0,
-            rotation_speed: 180.0,
         }
     }
 }
@@ -94,8 +93,7 @@ fn player_keyboard_input(
         velocity.y -= 1.0;
     }
 
-    let velocity =
-        vec2(velocity.x as f32, velocity.y as f32).normalize_or_zero() * player.movement_speed;
+    let velocity = velocity.normalize_or_zero() * player.movement_speed;
     character_controller.velocity = velocity;
 }
 
@@ -108,9 +106,9 @@ fn player_mouse_rotation(
     };
 
     let (player_transform, mut controller) = player.into_inner();
-    let cursor_direction = cursor_position - player_transform.translation.xy();
-    let cursor_angle = cursor_direction.y.atan2(cursor_direction.x);
-    controller.rotation = cursor_angle;
+    if let Ok(direction) = Dir2::new(cursor_position - player_transform.translation.xy()) {
+        controller.turn = Turn::Face(direction);
+    }
 }
 
 /// Performs the following modifications to the camera:

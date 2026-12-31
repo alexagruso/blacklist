@@ -3,7 +3,10 @@ use std::f32::consts::{FRAC_PI_4, FRAC_PI_8};
 use avian2d::collision::collider::{Collider, CollidingEntities};
 use bevy::prelude::*;
 
-use crate::{character::CharacterController, prefabs::player::Player, view_cone::ViewCone};
+use crate::{
+    character::{CharacterController, Turn},
+    prefabs::player::Player,
+};
 
 const SEARCH_COLOR: Color = Color::srgb(0.7, 0.8, 0.3);
 const CHASE_COLOR: Color = Color::srgb(0.9, 0.3, 0.3);
@@ -118,20 +121,16 @@ fn detect_player(
     }
 }
 
-fn move_enemy(
-    time: Res<Time>,
-    mut enemies: Query<(&Enemy, &EnemyState, &mut CharacterController)>,
-) {
+fn move_enemy(mut enemies: Query<(&Enemy, &EnemyState, &mut CharacterController)>) {
     for (enemy, state, mut controller) in &mut enemies {
-        let delta = time.delta_secs();
         match state {
             EnemyState::Searching => {
                 controller.velocity = Vec2::ZERO;
-                controller.rotation += enemy.rotate_speed * delta;
+                controller.turn = Turn::Spin(enemy.rotate_speed);
             }
             EnemyState::Chasing(direction) => {
                 controller.velocity = *direction * enemy.chase_speed;
-                controller.rotation = -direction.angle_to(Vec2::X);
+                controller.turn = Turn::Face(*direction);
             }
         }
     }

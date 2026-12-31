@@ -10,7 +10,18 @@ use bevy::prelude::*;
 )]
 pub struct CharacterController {
     pub velocity: Vec2,
-    pub rotation: f32,
+    pub turn: Turn,
+}
+
+pub enum Turn {
+    Spin(f32),
+    Face(Dir2),
+}
+
+impl Default for Turn {
+    fn default() -> Self {
+        Self::Spin(0.0)
+    }
 }
 
 pub struct CharacterControllerPlugin;
@@ -28,21 +39,25 @@ fn move_character(
         Entity,
         &Collider,
         &Position,
+        &Rotation,
         &CharacterController,
         &mut LinearVelocity,
     )>,
     mut rigid_bodies: Query<(&RigidBody, Forces), Without<CharacterController>>,
     mut commands: Commands,
 ) {
-    for (entity, collider, position, controller, mut linear_velocity) in &mut characters {
+    for (entity, collider, position, rotation, controller, mut linear_velocity) in &mut characters {
         let velocity = controller.velocity;
         if !velocity.is_finite() {
             panic!("Entity {entity} has infinite or NaN velocity");
         }
-        let rotation = Rotation::radians(controller.rotation);
+        let rotation = match controller.turn {
+            Turn::Spin(speed) => rotation.add_angle_fast(speed * time.delta_secs()),
+            Turn::Face(direction) => direction.rotation_from_x().into(),
+        };
 
         let output = move_and_slide.move_and_slide(
-            &collider,
+            collider,
             position.0,
             rotation,
             velocity,
@@ -67,6 +82,7 @@ fn move_character(
         );
 
         **linear_velocity = output.projected_velocity;
+        // TODO: figure out way to not need this
         // `MoveAndSlide` borrows these components and so we must manually insert them.
         commands
             .entity(entity)
