@@ -1,12 +1,14 @@
-#[allow(unused_imports)]
 use avian2d::prelude::*;
 use bevy::{app::PluginGroupBuilder, input::InputSystems, prelude::*};
 
 use crate::{
     character::CharacterControllerPlugin,
     precompute::CursorWorldPositionPlugin,
-    prefabs::{PrefabPlugins, door::DoorAssets, obstacle::ObstacleAssets, player::PlayerAssets},
-    view_cone::{ViewCone, ViewConePlugin},
+    prefabs::{
+        PrefabPlugins, door::Door, enemy::Enemy, obstacle::Obstacle, player::Player,
+        surveillance_camera::SurveillanceCamera,
+    },
+    view_cone::ViewConePlugin,
 };
 
 pub mod character;
@@ -35,10 +37,15 @@ impl Plugin for SpawnPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(Gravity::ZERO).add_systems(
             Startup,
-            (spawn_camera, spawn_player, spawn_obstacles, spawn_door),
+            (
+                spawn_camera,
+                spawn_player,
+                spawn_obstacles,
+                spawn_door,
+                spawn_enemy,
+                spawn_surveillance_camera,
+            ),
         );
-
-        // NOTE: debug/testing stuff should be added here
     }
 }
 
@@ -51,35 +58,47 @@ fn spawn_camera(mut commands: Commands) {
     commands.spawn((Camera2d, MainCamera));
 }
 
-fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
+fn spawn_player(mut commands: Commands) {
+    commands.spawn(Player::default());
+}
+
+fn spawn_obstacles(mut commands: Commands) {
     commands.spawn((
-        player_assets.into_bundle(),
-        children![ViewCone::new(
-            200.0,
-            45.0,
-            Color::srgba(1.0, 1.0, 1.0, 0.5).into()
-        )],
+        Obstacle,
+        Obstacle::create_transform(vec2(250.0, 0.0), vec2(100.0, 500.0), 15.0),
+    ));
+    commands.spawn((
+        Obstacle,
+        Obstacle::create_transform(vec2(-250.0, 0.0), vec2(100.0, 500.0), -15.0),
+    ));
+
+    commands.spawn((
+        Obstacle,
+        Obstacle::create_transform(vec2(-50.0, -100.0), vec2(20.0, 100.0), 0.0),
+    ));
+    commands.spawn((
+        Obstacle,
+        Obstacle::create_transform(vec2(50.0, -100.0), vec2(20.0, 100.0), 0.0),
     ));
 }
 
-fn spawn_obstacles(obstacle_assets: Res<ObstacleAssets>, mut commands: Commands) {
-    commands.spawn(obstacle_assets.into_bundle(vec2(250.0, 0.0), vec2(100.0, 500.0), 15.0));
-    commands.spawn(obstacle_assets.into_bundle(vec2(-250.0, 0.0), vec2(100.0, 500.0), -15.0));
-
-    for i in 0..10 {
-        commands.spawn(obstacle_assets.into_bundle(
-            vec2(0.0, 100.0 + i as f32 * 25.0),
-            vec2(250.0, 10.0),
-            i as f32 * 18.0,
-        ));
-    }
-
-    commands.spawn(obstacle_assets.into_bundle(vec2(-50.0, -100.0), vec2(20.0, 100.0), 0.0));
-    commands.spawn(obstacle_assets.into_bundle(vec2(50.0, -100.0), vec2(20.0, 100.0), 0.0));
+fn spawn_door(mut commands: Commands) {
+    commands.spawn((
+        Door,
+        Transform::from_xyz(0.0, -250.0, 0.0).with_scale(vec3(120.0, 20.0, 1.0)),
+    ));
 }
 
-fn spawn_door(door_assets: Res<DoorAssets>, mut commands: Commands) {
-    commands.spawn(door_assets.into_bundle(vec2(0.0, -250.0), vec2(120.0, 20.0)));
+fn spawn_enemy(mut commands: Commands) {
+    commands.spawn((
+        Enemy::default(),
+        Transform::from_translation(vec2(500.0, 100.0).extend(0.0))
+            .with_scale(vec2(25.0, 25.0).extend(1.0)),
+    ));
+}
+
+fn spawn_surveillance_camera(mut commands: Commands) {
+    commands.spawn(SurveillanceCamera::default());
 }
 
 // TODO: figure out a better name/location for this and move it out of here

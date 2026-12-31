@@ -1,15 +1,26 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
-use crate::prefabs::{PartOfPrefab, PrefabParts};
+use crate::prefabs::{PartOfPrefab, Prefab, PrefabParts, prefab_plugin};
 
 #[derive(Component)]
-pub struct Door {
-    position: Vec2,
-    hinge_offset: Vec2,
-}
+pub struct Door;
 
-pub struct DoorPlugin;
+impl Prefab for Door {
+    type Assets = DoorAssets;
+
+    fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle {
+        (
+            RigidBody::Dynamic,
+            TransformInterpolation,
+            PrefabParts::default(),
+            AngularDamping(7.0),
+            Collider::rectangle(1.0, 1.0),
+            Mesh2d(assets.mesh.clone()),
+            MeshMaterial2d(assets.material.clone()),
+        )
+    }
+}
 
 #[derive(Resource)]
 pub struct DoorAssets {
@@ -17,56 +28,41 @@ pub struct DoorAssets {
     material: Handle<ColorMaterial>,
 }
 
-impl DoorAssets {
-    pub fn into_bundle(&self, position: Vec2, size: Vec2) -> impl Bundle {
-        let offset = vec2((size.y - size.x) / 2.0, 0.0);
-        (
-            Door {
-                position,
-                hinge_offset: offset,
-            },
-            RigidBody::Dynamic,
-            TransformInterpolation,
-            PrefabParts::default(),
-            AngularDamping(7.0),
-            Collider::rectangle(1.0, 1.0),
-            Transform::from_translation(position.extend(0.0)).with_scale(size.extend(1.0)),
-            Mesh2d(self.mesh.clone()),
-            MeshMaterial2d(self.material.clone()),
-        )
+impl FromWorld for DoorAssets {
+    fn from_world(world: &mut World) -> Self {
+        Self {
+            mesh: world.add_asset(Rectangle::new(1.0, 1.0)),
+            material: world.add_asset(Color::srgb(0.05, 0.3, 0.9)),
+        }
     }
 }
 
+pub struct DoorPlugin;
+
 impl Plugin for DoorPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PreStartup, door_setup)
+        app.add_plugins(prefab_plugin::<Door>)
             .add_systems(Update, create_door_joint);
     }
 }
 
-fn door_setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(DoorAssets {
-        mesh: meshes.add(Rectangle::new(1.0, 1.0)),
-        material: materials.add(Color::srgb(0.05, 0.3, 0.9)),
-    });
-}
-
-fn create_door_joint(new_doors: Query<(Entity, &Door), Added<Door>>, mut commands: Commands) {
-    for (door_id, door) in &new_doors {
+fn create_door_joint(new_doors: Query<(Entity, &Transform), Added<Door>>, mut commands: Commands) {
+    for (door_id, transform) in &new_doors {
+        let size = transform.scale.xy();
+        let offset = vec2((size.y - size.x) / 2.0, 0.0);
         let hinge_id = commands
             .spawn((
                 RigidBody::Static,
-                Transform::from_translation((door.position + door.hinge_offset).extend(0.0)),
+                Transform::from_translation(
+                    transform.translation + transform.rotation * offset.extend(0.0),
+                )
+                .with_rotation(transform.rotation),
                 PartOfPrefab(door_id),
             ))
             .id();
         commands.spawn((
             RevoluteJoint::new(hinge_id, door_id)
-                .with_local_anchor2(door.hinge_offset)
+                .with_local_anchor2(offset)
                 .with_angle_limits(-1.6, 1.6),
             PartOfPrefab(door_id),
         ));

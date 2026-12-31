@@ -5,11 +5,13 @@ use bevy::prelude::*;
 
 use crate::{
     character::{CharacterController, Turn},
-    prefabs::player::Player,
+    prefabs::{Prefab, player::Player, prefab_plugin},
+    view_cone::ViewCone,
 };
 
 const SEARCH_COLOR: Color = Color::srgb(0.7, 0.8, 0.3);
 const CHASE_COLOR: Color = Color::srgb(0.9, 0.3, 0.3);
+const ENEMY_COLOR: Color = Color::srgb(0.3, 0.5, 0.25);
 
 #[derive(Component)]
 pub struct Enemy {
@@ -21,13 +23,32 @@ pub struct Enemy {
     chase_speed: f32,
 }
 
+impl Prefab for Enemy {
+    type Assets = EnemyAssets;
+
+    fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle {
+        (
+            CharacterController::default(),
+            EnemyState::default(),
+            Collider::circle(1.0),
+            Mesh2d(assets.mesh.clone()),
+            MeshMaterial2d(assets.material.clone()),
+            children![ViewCone {
+                radius: self.range,
+                angle: self.fov,
+                color: SEARCH_COLOR.into(),
+            },],
+        )
+    }
+}
+
 impl Default for Enemy {
     fn default() -> Self {
         Self {
             fov: FRAC_PI_8,
             range: 250.0,
             rotate_speed: FRAC_PI_4,
-            chase_speed: 100.0,
+            chase_speed: 125.0,
         }
     }
 }
@@ -46,22 +67,12 @@ pub struct EnemyAssets {
     material: Handle<ColorMaterial>,
 }
 
-impl EnemyAssets {
-    pub fn into_bundle(&self) -> impl Bundle {
-        let enemy = Enemy::default();
-        (
-            CharacterController::default(),
-            EnemyState::default(),
-            Collider::circle(25.0),
-            Mesh2d(self.mesh.clone()),
-            MeshMaterial2d(self.material.clone()),
-            children![ViewCone {
-                radius: enemy.range,
-                angle: enemy.fov,
-                color: SEARCH_COLOR.into(),
-            },],
-            enemy,
-        )
+impl FromWorld for EnemyAssets {
+    fn from_world(world: &mut World) -> Self {
+        Self {
+            mesh: world.add_asset(Circle::new(1.0)),
+            material: world.add_asset(ENEMY_COLOR),
+        }
     }
 }
 
@@ -69,32 +80,11 @@ pub struct EnemyPlugin;
 
 impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PreStartup, enemy_setup)
-            .add_systems(Startup, spawn_enemy)
-            .add_systems(
-                Update,
-                (detect_player, move_enemy, update_enemy_view_cone).chain(),
-            );
+        app.add_plugins(prefab_plugin::<Enemy>).add_systems(
+            Update,
+            (detect_player, move_enemy, update_enemy_view_cone).chain(),
+        );
     }
-}
-
-fn enemy_setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(EnemyAssets {
-        mesh: meshes.add(Circle::new(25.0)),
-        material: materials.add(Color::srgb(0.3, 1.0, 0.1)),
-    });
-}
-
-// TODO: move to spawn plugin
-fn spawn_enemy(enemy_assets: Res<EnemyAssets>, mut commands: Commands) {
-    commands.spawn((
-        enemy_assets.into_bundle(),
-        Transform::from_translation(vec2(500.0, 100.0).extend(0.0)),
-    ));
 }
 
 fn detect_player(

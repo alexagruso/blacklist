@@ -1,8 +1,34 @@
 use avian2d::prelude::*;
 use bevy::prelude::*;
 
+use crate::prefabs::{Prefab, prefab_plugin};
+
+const OBSTACLE_COLOR: Color = Color::srgb(0.9, 0.9, 0.9);
+
 #[derive(Component)]
 pub struct Obstacle;
+
+impl Obstacle {
+    /// Helper function for more concisely setting transform values
+    pub fn create_transform(position: Vec2, size: Vec2, rotation: f32) -> Transform {
+        Transform::from_translation(position.extend(0.0))
+            .with_scale(size.extend(1.0))
+            .with_rotation(Quat::from_rotation_z(rotation.to_radians()))
+    }
+}
+
+impl Prefab for Obstacle {
+    type Assets = ObstacleAssets;
+
+    fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle {
+        (
+            RigidBody::Static,
+            Collider::rectangle(1.0, 1.0),
+            Mesh2d(assets.mesh.clone()),
+            MeshMaterial2d(assets.material.clone()),
+        )
+    }
+}
 
 #[derive(Resource)]
 pub struct ObstacleAssets {
@@ -10,19 +36,12 @@ pub struct ObstacleAssets {
     material: Handle<ColorMaterial>,
 }
 
-// TODO: consider making a general `IntoBundle` trait
-impl ObstacleAssets {
-    pub fn into_bundle(&self, position: Vec2, size: Vec2, rotation: f32) -> impl Bundle {
-        (
-            Obstacle,
-            RigidBody::Static,
-            Collider::rectangle(1.0, 1.0),
-            Transform::from_translation(position.extend(0.0))
-                .with_scale(size.extend(1.0))
-                .with_rotation(Quat::from_rotation_z(rotation.to_radians())),
-            Mesh2d(self.mesh.clone()),
-            MeshMaterial2d(self.material.clone()),
-        )
+impl FromWorld for ObstacleAssets {
+    fn from_world(world: &mut World) -> Self {
+        Self {
+            mesh: world.add_asset(Rectangle::new(1.0, 1.0)),
+            material: world.add_asset(OBSTACLE_COLOR),
+        }
     }
 }
 
@@ -30,17 +49,6 @@ pub struct ObstaclePlugin;
 
 impl Plugin for ObstaclePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PreStartup, obstacle_setup);
+        app.add_plugins(prefab_plugin::<Obstacle>);
     }
-}
-
-fn obstacle_setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(ObstacleAssets {
-        mesh: meshes.add(Rectangle::new(1.0, 1.0)),
-        material: materials.add(Color::srgb(0.1, 0.4, 0.3)),
-    });
 }

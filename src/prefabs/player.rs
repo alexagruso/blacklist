@@ -5,10 +5,16 @@ use crate::{
     GameInputSystems, MainCamera,
     character::{CharacterController, Turn},
     precompute::CursorWorldPosition,
-    prefabs::player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
+    prefabs::{
+        Prefab,
+        player::aiming::{Aiming, AimingPlugin, AimingZoomConfig},
+        prefab_plugin,
+    },
 };
 
 pub mod aiming;
+
+const PLAYER_COLOR: Color = Color::srgb(0.25, 0.6, 0.75);
 
 #[derive(Component)]
 #[require(CharacterController)]
@@ -24,21 +30,30 @@ impl Default for Player {
     }
 }
 
+impl Prefab for Player {
+    type Assets = PlayerAssets;
+
+    fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle {
+        (
+            Collider::capsule(25.0, 50.0),
+            Mesh2d(assets.mesh.clone()),
+            MeshMaterial2d(assets.material.clone()),
+        )
+    }
+}
+
 #[derive(Resource)]
 pub struct PlayerAssets {
     mesh: Handle<Mesh>,
     material: Handle<ColorMaterial>,
 }
 
-impl PlayerAssets {
-    pub fn into_bundle(&self) -> impl Bundle {
-        (
-            Player::default(),
-            CharacterController::default(),
-            Collider::capsule(25.0, 50.0),
-            Mesh2d(self.mesh.clone()),
-            MeshMaterial2d(self.material.clone()),
-        )
+impl FromWorld for PlayerAssets {
+    fn from_world(world: &mut World) -> Self {
+        Self {
+            mesh: world.add_asset(Capsule2d::new(25.0, 50.0)),
+            material: world.add_asset(PLAYER_COLOR),
+        }
     }
 }
 
@@ -46,8 +61,7 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        // This must run in `PreStartup` so that the player asset resource is available
-        app.add_systems(PreStartup, player_setup)
+        app.add_plugins(prefab_plugin::<Player>)
             .add_systems(
                 PreUpdate,
                 (player_keyboard_input, player_mouse_rotation).in_set(GameInputSystems::Apply),
@@ -57,17 +71,6 @@ impl Plugin for PlayerPlugin {
         app.init_resource::<AimingZoomConfig>();
         app.add_plugins(AimingPlugin);
     }
-}
-
-fn player_setup(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(PlayerAssets {
-        mesh: meshes.add(Capsule2d::new(25.0, 50.0)),
-        material: materials.add(Color::srgb(0.25, 0.9, 0.35)),
-    });
 }
 
 fn player_keyboard_input(

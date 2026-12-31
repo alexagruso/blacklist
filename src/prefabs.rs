@@ -11,6 +11,30 @@ pub mod obstacle;
 pub mod player;
 pub mod surveillance_camera;
 
+pub trait Prefab: Component {
+    type Assets: Resource + FromWorld;
+
+    fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle;
+}
+
+pub fn prefab_plugin<P: Prefab>(app: &mut App) {
+    app.init_resource::<P::Assets>()
+        .add_observer(build_prefab::<P>);
+}
+
+fn build_prefab<P: Prefab>(
+    add: On<Add<P>>,
+    prefabs: Query<&P>,
+    assets: Res<P::Assets>,
+    mut commands: Commands,
+) {
+    if let Ok(prefab) = prefabs.get(add.entity) {
+        commands
+            .entity(add.entity)
+            .insert(prefab.into_bundle(&assets));
+    }
+}
+
 pub struct PrefabPlugins;
 
 impl PluginGroup for PrefabPlugins {
