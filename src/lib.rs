@@ -33,7 +33,7 @@ struct SpawnPlugin;
 
 impl Plugin for SpawnPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
+        app.insert_resource(Gravity::ZERO).add_systems(
             Startup,
             (spawn_camera, spawn_player, spawn_obstacles, spawn_door),
         );
