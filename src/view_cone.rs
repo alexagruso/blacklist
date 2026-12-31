@@ -17,6 +17,7 @@ const SHADER_PATH: &str = "shaders/view_cone.wesl";
 pub struct ViewCone {
     pub radius: f32,
     pub angle: f32,
+    // TODO: change this to just use `Color`
     pub color: LinearRgba,
 }
 

@@ -5,6 +5,9 @@ use bevy::prelude::*;
 
 use crate::{character::CharacterController, prefabs::player::Player, view_cone::ViewCone};
 
+const SEARCH_COLOR: Color = Color::srgb(0.7, 0.8, 0.3);
+const CHASE_COLOR: Color = Color::srgb(0.9, 0.3, 0.3);
+
 #[derive(Component)]
 pub struct Enemy {
     /// Angle of the view sector in radians
@@ -52,7 +55,7 @@ impl EnemyAssets {
             children![ViewCone {
                 radius: enemy.range,
                 angle: enemy.fov,
-                color: Color::srgb(0.7, 0.8, 0.3).into(),
+                color: SEARCH_COLOR.into(),
             },],
             enemy,
         )
@@ -65,7 +68,10 @@ impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(PreStartup, enemy_setup)
             .add_systems(Startup, spawn_enemy)
-            .add_systems(Update, (detect_player, move_enemy).chain());
+            .add_systems(
+                Update,
+                (detect_player, move_enemy, update_enemy_view_cone).chain(),
+            );
     }
 }
 
@@ -126,6 +132,26 @@ fn move_enemy(
             EnemyState::Chasing(direction) => {
                 controller.velocity = *direction * enemy.chase_speed;
                 controller.rotation = -direction.angle_to(Vec2::X);
+            }
+        }
+    }
+}
+
+fn update_enemy_view_cone(
+    enemies: Query<(&EnemyState, &Children)>,
+    mut view_cones: Query<&mut ViewCone>,
+) {
+    for (state, children) in &enemies {
+        let color = match state {
+            EnemyState::Searching => SEARCH_COLOR,
+            EnemyState::Chasing(_) => CHASE_COLOR,
+        };
+
+        for child in children {
+            if let Ok(mut view_cone) = view_cones.get_mut(*child)
+                && view_cone.color != color.into()
+            {
+                view_cone.color = color.into();
             }
         }
     }
