@@ -36,7 +36,6 @@ impl PlayerAssets {
         (
             Player::default(),
             CharacterController::default(),
-            RigidBody::Kinematic,
             Collider::capsule(25.0, 50.0),
             Mesh2d(self.mesh.clone()),
             MeshMaterial2d(self.material.clone()),

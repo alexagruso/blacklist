@@ -1,3 +1,5 @@
+// TODO: rename to CctvCamera
+
 use bevy::{
     animation::{AnimatedBy, AnimationTargetId, animated_field},
     prelude::*,
@@ -60,7 +62,11 @@ fn surveillance_camera_animation_setup(
             animation_player,
             AnimationGraphHandle(graphs.add(graph)),
             SurveillanceCamera,
-            children![ViewCone::new(100.0, 45.0)],
+            children![ViewCone::new(
+                100.0,
+                45.0,
+                Color::srgba(0.9, 0.3, 0.25, 0.5).into()
+            )],
         ))
         .id();
     commands

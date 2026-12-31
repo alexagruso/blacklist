@@ -54,7 +54,11 @@ fn spawn_camera(mut commands: Commands) {
 fn spawn_player(player_assets: Res<PlayerAssets>, mut commands: Commands) {
     commands.spawn((
         player_assets.into_bundle(),
-        children![ViewCone::new(200.0, 45.0)],
+        children![ViewCone::new(
+            200.0,
+            45.0,
+            Color::srgba(1.0, 1.0, 1.0, 0.5).into()
+        )],
     ));
 }
 
@@ -138,5 +142,20 @@ impl Plugin for GameSystemsPlugin {
                 .chain()
                 .after(InputSystems),
         );
+    }
+}
+
+pub mod helpers {
+    use avian2d::prelude::*;
+    use bevy::prelude::*;
+
+    pub fn convex_hull_from_mesh(mesh: &Mesh) -> Option<Collider> {
+        let vertices: Vec<Vec2> = mesh
+            .attribute(Mesh::ATTRIBUTE_POSITION)?
+            .as_float3()?
+            .iter()
+            .map(|&[x, y, _]| vec2(x, y))
+            .collect();
+        Collider::convex_hull(&vertices)
     }
 }
