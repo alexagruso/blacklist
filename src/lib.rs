@@ -5,8 +5,8 @@ use crate::{
     character::CharacterControllerPlugin,
     precompute::CursorWorldPositionPlugin,
     prefabs::{
-        PrefabPlugins, door::Door, enemy::Enemy, obstacle::Obstacle, player::Player,
-        surveillance_camera::SurveillanceCamera,
+        PrefabPlugins, cctv_camera::CctvCamera, door::Door, enemy::Enemy, obstacle::Obstacle,
+        player::Player,
     },
     view_cone::ViewConePlugin,
 };
@@ -43,7 +43,7 @@ impl Plugin for SpawnPlugin {
                 spawn_obstacles,
                 spawn_door,
                 spawn_enemy,
-                spawn_surveillance_camera,
+                spawn_cctv_camera,
             ),
         );
     }
@@ -96,8 +96,8 @@ fn spawn_enemy(mut commands: Commands) {
     ));
 }
 
-fn spawn_surveillance_camera(mut commands: Commands) {
-    commands.spawn(SurveillanceCamera::default());
+fn spawn_cctv_camera(mut commands: Commands) {
+    commands.spawn(CctvCamera::default());
 }
 
 // TODO: figure out a better name/location for this and move it out of here
@@ -144,6 +144,7 @@ pub mod precompute {
         **cursor_world_position = Some(world_position);
     }
 }
+
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum GameInputSystems {
     Prepare,

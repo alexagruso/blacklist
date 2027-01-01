@@ -1,15 +1,15 @@
 use bevy::{app::PluginGroupBuilder, prelude::*};
 
 use crate::prefabs::{
-    door::DoorPlugin, enemy::EnemyPlugin, obstacle::ObstaclePlugin, player::PlayerPlugin,
-    surveillance_camera::SurveillanceCameraPlugin,
+    cctv_camera::CctvCameraPlugin, door::DoorPlugin, enemy::EnemyPlugin, obstacle::ObstaclePlugin,
+    player::PlayerPlugin,
 };
 
+pub mod cctv_camera;
 pub mod door;
 pub mod enemy;
 pub mod obstacle;
 pub mod player;
-pub mod surveillance_camera;
 
 pub trait Prefab: Component {
     type Assets: Resource + FromWorld;
@@ -43,7 +43,7 @@ impl PluginGroup for PrefabPlugins {
             .add(DoorPlugin)
             .add(PlayerPlugin)
             .add(ObstaclePlugin)
-            .add(SurveillanceCameraPlugin)
+            .add(CctvCameraPlugin)
             .add(EnemyPlugin)
     }
 }

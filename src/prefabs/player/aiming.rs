@@ -6,7 +6,8 @@ pub struct AimingPlugin;
 
 impl Plugin for AimingPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PreUpdate, update_aim_status.in_set(GameInputSystems::Apply));
+        app.init_resource::<AimingZoomConfig>()
+            .add_systems(PreUpdate, update_aim_status.in_set(GameInputSystems::Apply));
     }
 }
 

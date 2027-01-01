@@ -12,19 +12,19 @@ use crate::{
     view_cone::ViewCone,
 };
 
-const SURVEILLANCE_CAMERA_COLOR: Color = Color::srgb(0.4, 0.4, 0.3);
-const SURVEILLANCE_CAMERA_SEARCHING_COLOR: Color = Color::srgb(0.3, 0.4, 0.65);
-// const SURVEILLANCE_CAMERA_CAUGHT_COLOR: Color = Color::srgb(0.8, 0.3, 0.2);
+const CCTV_CAMERA_COLOR: Color = Color::srgb(0.4, 0.4, 0.3);
+const CCTV_CAMERA_SEARCH_COLOR: Color = Color::srgb(0.3, 0.4, 0.65);
+// const CCTV_CAMERA_CAUGHT_COLOR: Color = Color::srgb(0.8, 0.3, 0.2);
 
 #[derive(Component)]
-pub struct SurveillanceCamera {
+pub struct CctvCamera {
     start_offset: f32,
     end_offset: f32,
     turn_secs: f32,
     pause_secs: f32,
 }
 
-impl Default for SurveillanceCamera {
+impl Default for CctvCamera {
     fn default() -> Self {
         Self {
             start_offset: FRAC_PI_2,
@@ -35,65 +35,56 @@ impl Default for SurveillanceCamera {
     }
 }
 
-impl Prefab for SurveillanceCamera {
-    type Assets = SurveillanceCameraAssets;
+impl Prefab for CctvCamera {
+    type Assets = CctvCameraAssets;
 
     fn into_bundle(&self, assets: &Self::Assets) -> impl Bundle {
         (
             Mesh2d(assets.mesh.clone()),
             MeshMaterial2d(assets.material.clone()),
-            children![ViewCone::new(
-                100.0,
-                45.0,
-                SURVEILLANCE_CAMERA_SEARCHING_COLOR
-            )],
+            children![ViewCone::new(100.0, 45.0, CCTV_CAMERA_SEARCH_COLOR)],
         )
     }
 }
 
 #[derive(Resource)]
-pub struct SurveillanceCameraAssets {
+pub struct CctvCameraAssets {
     mesh: Handle<Mesh>,
     material: Handle<ColorMaterial>,
 }
 
-impl FromWorld for SurveillanceCameraAssets {
+impl FromWorld for CctvCameraAssets {
     fn from_world(world: &mut World) -> Self {
         Self {
             mesh: world.add_asset(Rectangle::new(75.0, 25.0)),
-            material: world.add_asset(SURVEILLANCE_CAMERA_COLOR),
+            material: world.add_asset(CCTV_CAMERA_COLOR),
         }
     }
 }
 
-pub struct SurveillanceCameraPlugin;
+pub struct CctvCameraPlugin;
 
-impl Plugin for SurveillanceCameraPlugin {
+impl Plugin for CctvCameraPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(prefab_plugin::<SurveillanceCamera>)
-            .add_systems(PostUpdate, create_surveillance_camera_animation);
+        app.add_plugins(prefab_plugin::<CctvCamera>)
+            .add_systems(PostUpdate, create_cctv_camera_animation);
     }
 }
 
-fn create_surveillance_camera_animation(
-    mut surveillance_cameras: Query<
-        (Entity, &SurveillanceCamera, &mut Transform),
-        Added<SurveillanceCamera>,
-    >,
+fn create_cctv_camera_animation(
+    mut cctv_cameras: Query<(Entity, &CctvCamera, &mut Transform), Added<CctvCamera>>,
     mut clips: ResMut<Assets<AnimationClip>>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut commands: Commands,
 ) {
-    for (surveillance_camera_id, surveillance_camera, mut transform) in &mut surveillance_cameras {
-        let name = Name::new(format!(
-            "surveillance camera animation {surveillance_camera_id}"
-        ));
+    for (cctv_camera_id, cctv_camera, mut transform) in &mut cctv_cameras {
+        let name = Name::new(format!("cctv camera animation {cctv_camera_id}"));
         let target_id = AnimationTargetId::from_name(&name);
 
-        let start = transform.rotation * Quat::from_rotation_z(surveillance_camera.start_offset);
-        let end = transform.rotation * Quat::from_rotation_z(surveillance_camera.end_offset);
-        let turn_secs = surveillance_camera.turn_secs;
-        let pause_secs = surveillance_camera.pause_secs;
+        let start = transform.rotation * Quat::from_rotation_z(cctv_camera.start_offset);
+        let end = transform.rotation * Quat::from_rotation_z(cctv_camera.end_offset);
+        let turn_secs = cctv_camera.turn_secs;
+        let pause_secs = cctv_camera.pause_secs;
 
         let Ok(angle_curve) = AnimatableKeyframeCurve::new([
             (0.0, start),
@@ -102,7 +93,7 @@ fn create_surveillance_camera_animation(
             (2.0 * turn_secs + pause_secs, start),
             (2.0 * turn_secs + 2.0 * pause_secs, start),
         ]) else {
-            warn!("surveillance camera {surveillance_camera_id} has invalid timings");
+            warn!("cctv camera {cctv_camera_id} has invalid timings");
             continue;
         };
 
@@ -116,12 +107,12 @@ fn create_surveillance_camera_animation(
         let mut animation_player = AnimationPlayer::default();
         animation_player.play(node).repeat();
 
-        commands.entity(surveillance_camera_id).insert((
+        commands.entity(cctv_camera_id).insert((
             name,
             target_id,
             AnimationGraphHandle(graphs.add(graph)),
             animation_player,
-            AnimatedBy(surveillance_camera_id),
+            AnimatedBy(cctv_camera_id),
         ));
         transform.rotation = start;
     }

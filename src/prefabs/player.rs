@@ -62,14 +62,12 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(prefab_plugin::<Player>)
+            .add_plugins(AimingPlugin)
             .add_systems(
                 PreUpdate,
                 (player_keyboard_input, player_mouse_rotation).in_set(GameInputSystems::Apply),
             )
             .add_systems(Update, player_camera);
-
-        app.init_resource::<AimingZoomConfig>();
-        app.add_plugins(AimingPlugin);
     }
 }
 
