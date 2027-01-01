@@ -13,7 +13,7 @@ impl PluginGroup for GameDebugPlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
             .add(SystemDebugPlugin)
-            .add(GizmoDebugPlugin)
+            // .add(GizmoDebugPlugin)
             .add(WorldDebugPlugin)
     }
 }

@@ -3,6 +3,7 @@ use bevy::{app::PluginGroupBuilder, input::InputSystems, prelude::*};
 
 use crate::{
     character::CharacterControllerPlugin,
+    nav_grid::NavGridPlugin,
     precompute::CursorWorldPositionPlugin,
     prefabs::{
         PrefabPlugins, door::Door, enemy::Enemy, obstacle::Obstacle, player::Player,
@@ -13,6 +14,7 @@ use crate::{
 
 pub mod character;
 pub mod debug;
+pub mod nav_grid;
 pub mod prefabs;
 pub mod view_cone;
 
@@ -24,6 +26,7 @@ impl PluginGroup for GamePlugins {
             .add(SpawnPlugin)
             .add(CharacterControllerPlugin)
             .add(ViewConePlugin)
+            .add(NavGridPlugin)
             .add(GameSystemsPlugin)
             .add(CursorWorldPositionPlugin)
             .add_group(PrefabPlugins)
